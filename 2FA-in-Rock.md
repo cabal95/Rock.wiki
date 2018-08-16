@@ -72,3 +72,7 @@ There are two ways we can handle API login:
 A "new" way of 2FA that is becoming popular is the ability to authorize a login without requiring the code be entered. Many of the "... Authenticator" apps on the iOS App Store do this. The app gets a push notification and displays the code AND a set of Approve/Deny buttons. The user can either enter the code in the web browser, or just tap the Approve button in the app and it will send something back to the server saying its okay to login.
 
 I think it would be smart to include support for this so that it can be implemented down the road as this would 1) be cheaper than text messages and 2) provide a faster way for users to login and thus reduce the push back during implementation.
+
+On a web login, this would be done using a SignalR socket back to the server so that we can tell the browser authentication has succeeded (we can either set the cookie at the same time if browsers allow or the browser can simply refresh and be given the cookie).
+
+On an API login, this would probably be an every 1 second poll while waiting for the user to enter the code to see if the authorization came through by other means.
