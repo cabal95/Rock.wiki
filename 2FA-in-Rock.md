@@ -42,4 +42,33 @@ The challenge would contain information such as an `Data` and `Description` that
 
 The reason to encrypt the data is so the user cannot simply view source on the page and see the full phone numbers or e-mail addresses. So the SMS component would look at the Person record and see that two numbers have SMS enabled and return two challenges. The Email component would see that there is a valid e-mail and return a challenge for that (I think there is plans for "alternate e-mails" that would be lookup only, those might be supported too).
 
-# 
+# Device Authentication (time to live)
+
+Basically, what we are authenticating is the "device", that is the web browser. We store a secondary cookie in the browser saying it's a "known device". This cookie is updated anytime a 2FA is performed and has encoded in it the most recent UserName that was verified as well as when it was verified.
+
+Coupled with that is a global setting for now long 2FA is good for. Meaning, if you set it to 48 hours, then anytime a login is performed, if the time since the last 2FA was performed is greater than 48 hours a new 2FA login is required. This would allow each church to decide how often 2FA is performed. Daily, Weekly, Monthly, etc.
+
+## Example
+
+So lets look at an example. Let's assume the 2FA TTL is set to 7 days.
+
+1. User logs in on Desktop on Jan 1 and has to perform 2FA.
+2. User logs in on Desktop on Jan 2 and skips 2FA.
+3. User logs in on Laptop on Jan 4 and has to perform 2FA (because this browser doesn't have 2FA cookie).
+4. User logs in on Desktop on Jan 5 and skips 2FA.
+5. User logs in on Desktop on Jan 8 and has to perform 2FA (because it has been more than 7 days on the Desktop).
+
+# API
+
+If a username is marked as 2FA, the current API login endpoint will throw an error stating that 2FA is required (and possibly a response header `X-ROCK-TWOFACTOR: Required` would be added). This would prevent 2FA logins from doing a standard login. If the `.ROCK` login cookie already exists it will be accepted by the other endpoints as valid - so if the user logs into Rock with 2FA and one of the pages has a block that uses the API to pull data, it will still accept their login as valid - they just would not be able to user the `/api/Auth/Login` endpoint.
+
+There are two ways we can handle API login:
+
+1. A new endpoint, `/api/Auth/Login2FA`, to handle 2FA logins via the API. The original login endpoint would be called, and then when the `X-ROCK_TWOFACTOR` header is seen it would switch to the new endpoint. The initial request would send the username and password and would then return a list of challenges to pick from. The app would present these to the user, allow them to pick one and then again send the username and password along with the chosen challenge method back to the server. Finally, once the user enters the access code they would send a third request, again with the username, password and the challenge code to validate the login.
+2. We could use an OAUTH style login that would send the user to a web page to do the actual authentication and then give back the authenticated cookie.
+
+# Support for "no code" challenge responses
+
+A "new" way of 2FA that is becoming popular is the ability to authorize a login without requiring the code be entered. Many of the "... Authenticator" apps on the iOS App Store do this. The app gets a push notification and displays the code AND a set of Approve/Deny buttons. The user can either enter the code in the web browser, or just tap the Approve button in the app and it will send something back to the server saying its okay to login.
+
+I think it would be smart to include support for this so that it can be implemented down the road as this would 1) be cheaper than text messages and 2) provide a faster way for users to login and thus reduce the push back during implementation.
