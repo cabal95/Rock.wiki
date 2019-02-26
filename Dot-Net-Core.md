@@ -10,6 +10,8 @@ These are not currently supported in EF Core 2.2. There is talk that 3.0 might s
 
 This library is not supported in .NET Core. Functionality would have to be migrated to `iCal.Net` package.
 
+
+
 ## Changed features
 
 ### Entity Configuration
@@ -79,8 +81,9 @@ IQueryable<PersonAlias> qry = new PersonAliasService( rockContext ).Queryable().
 qry = qry.Where( a => a.PersonId == 1 );
 ```
 
-### Namespace and Class name changes
+## Namespace and Class name changes
 
-* `System.Data.Entity.Infrastructure.DBEntityEntry` -> `Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry`
-* `System.Data.Entity.EntityState` -> `Microsoft.EntityFrameworkCore.EntityState`
+* `System.Data.Entity.Infrastructure.DBEntityEntry` => `Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry`
+* `System.Data.Entity.EntityState` => `Microsoft.EntityFrameworkCore.EntityState`
 * Extensions methods that used to be in `System.Data.Entity` are now in `Microsoft.EntityFrameworkCore`, such as `.AsNoTracking()`.
+* `rockContext.Database.CommandTimeout` => `rockContext.Database.SetCommandTimeout()`
