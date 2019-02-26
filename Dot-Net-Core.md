@@ -57,3 +57,25 @@ public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricVa
 }
 ```
 
+### `Include()` changes
+
+The `IQueryable<T>.Include()` method now returns an `IIncludedQueryable<T>`. This may cause issues for your queries in cases like:
+
+```
+var qry = new PersonAliasService( rockContext ).Queryable().Include( a => a.Person );
+
+qry = qry.Where( a => a.PersonId == 1 );
+```
+
+As you will get an error. Since `.Where()` still returns an `IQueryable<T>` it can't be assigned to the `IIncludedQueryble<T>` variable. However, since `IIncludedQueryable<T>` is a subclass of `IQueryable<T>` you can do:
+
+```
+IQueryable<PersonAlias> qry = new PersonAliasService( rockContext ).Queryable().Include( a => a.Person );
+
+qry = qry.Where( a => a.PersonId == 1 );
+```
+
+### Namespace and Class name changes
+
+* `System.Data.Entity.Infrastructure.DBEntityEntry` -> `Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry`
+* `System.Data.Entity.EntityState` -> `Microsoft.EntityFrameworkCore.EntityState`
