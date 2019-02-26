@@ -16,34 +16,44 @@ This new syntax provides more exact specification about what it is we want the r
 
 EF6 example:
 ```
-    public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+{
+    public MetricValueConfiguration()
     {
-        public MetricValueConfiguration()
-        {
-            this.HasRequired( p => p.Metric ).WithMany( p => p.MetricValues ).HasForeignKey( p => p.MetricId ).WillCascadeOnDelete( true );
-        }
+        this.HasRequired( p => p.Metric )
+            .WithMany( p => p.MetricValues )
+            .HasForeignKey( p => p.MetricId )
+            .WillCascadeOnDelete( true );
     }
+}
 ```
 
 Pure EF Core example:
 ```
-    public partial class MetricValueConfiguration : IEntityTypeConfiguration<MetricValue>
+public partial class MetricValueConfiguration : IEntityTypeConfiguration<MetricValue>
+{
+    public void Configure( EntityTypeBuilder<MetricValue> builder )
     {
-        public void Configure( EntityTypeBuilder<MetricValue> builder )
-        {
-            builder.HasOne( p => p.Metric ).WithMany( p => p.MetricValues ).IsRequired().HasForeignKey( p => p.MetricId ).OnDelete( DeleteBehavior.Cascade );
-        }
+        builder.HasOne( p => p.Metric )
+            .WithMany( p => p.MetricValues )
+            .IsRequired()
+            .HasForeignKey( p => p.MetricId )
+            .OnDelete( DeleteBehavior.Cascade );
     }
+}
 ```
 
 Configuration with my bridge code:
 ```
-    public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+{
+    public override void Configure()
     {
-        public override void Configure()
-        {
-            this.HasRequired( p => p.Metric ).WithMany( p => p.MetricValues ).HasForeignKey( p => p.MetricId ).WillCascadeOnDelete( true );
-        }
+        this.HasRequired( p => p.Metric )
+            .WithMany( p => p.MetricValues )
+            .HasForeignKey( p => p.MetricId )
+            .WillCascadeOnDelete( true );
     }
+}
 ```
 
