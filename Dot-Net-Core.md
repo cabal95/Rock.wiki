@@ -1,0 +1,49 @@
+# .NET Core requirements for Rock
+
+## Unsupported features
+
+### Many to Many relationships
+
+These are not currently supported in EF Core 2.2. There is talk that 3.0 might support them, but since it's in pre-release and still doesn't support it I don't think it will support them.  To be clear, it doesn't support the automatic nagivation properties. Meaning you can't do `this.WithMany(abc).WithMany(xyz)` and have it automatically create the linkage table. You would need to create your own linkage table and accompanying CLR type.
+
+## Changed features
+
+### Entity Configuration
+
+The `EntityTypeConfiguration<T>` class no longer exists. Additionally, the syntax of the methods to perform the configuration has changed as well. For example, you no longer say `HasRequired()`, you would say `HasOne().WithMany().IsRequired()`.
+
+This new syntax provides more exact specification about what it is we want the relationship to be, so it would be good to eventually migrate to the new syntax. In the mean time, I have implemented a new class to perform a bridge in the mean time.
+
+EF6 example:
+```
+    public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+    {
+        public MetricValueConfiguration()
+        {
+            this.HasRequired( p => p.Metric ).WithMany( p => p.MetricValues ).HasForeignKey( p => p.MetricId ).WillCascadeOnDelete( true );
+        }
+    }
+```
+
+Pure EF Core example:
+```
+    public partial class MetricValueConfiguration : IEntityTypeConfiguration<MetricValue>
+    {
+        public void Configure( EntityTypeBuilder<MetricValue> builder )
+        {
+            builder.HasOne( p => p.Metric ).WithMany( p => p.MetricValues ).IsRequired().HasForeignKey( p => p.MetricId ).OnDelete( DeleteBehavior.Cascade );
+        }
+    }
+```
+
+Configuration with my bridge code:
+```
+    public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
+    {
+        public override void Configure()
+        {
+            this.HasRequired( p => p.Metric ).WithMany( p => p.MetricValues ).HasForeignKey( p => p.MetricId ).WillCascadeOnDelete( true );
+        }
+    }
+```
+
