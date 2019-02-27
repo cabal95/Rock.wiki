@@ -6,6 +6,14 @@
 
 These are not currently supported in EF Core 2.2. There is talk that 3.0 might support them, but since it's in pre-release and still doesn't support it I don't think it will support them.  To be clear, it doesn't support the automatic nagivation properties. Meaning you can't do `this.WithMany(abc).WithMany(xyz)` and have it automatically create the linkage table. You would need to create your own linkage table and accompanying CLR type.
 
+### Interception
+
+Query interception does not appear to be supported. Currently this only impacts the `QueryHintScope` class.
+
+### Composite keys with `Key` attribute
+
+Currently, you cannot configure composite keys with the `[Key]` attribute. We might be able to create a work around for this.
+
 ### DDay.iCal
 
 This library is not supported in .NET Core. Functionality would have to be migrated to `iCal.Net` package.
