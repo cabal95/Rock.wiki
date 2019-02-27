@@ -18,6 +18,9 @@ Currently, you cannot configure composite keys with the `[Key]` attribute. We mi
 
 This library is not supported in .NET Core. Functionality would have to be migrated to `iCal.Net` package.
 
+### IndexAttribute
+
+EF Core does not support the `Index` attribute. They said it was because it had lots of issues and you should now create indexes during model config. I think those issues are unrelated to how we use it, so we can probably implement our own index creation code.
 
 
 ## Changed features
