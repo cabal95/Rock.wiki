@@ -29,7 +29,7 @@ EF Core does not support the `Index` attribute. They said it was because it had 
 
 The `EntityTypeConfiguration<T>` class no longer exists. Additionally, the syntax of the methods to perform the configuration has changed as well. For example, you no longer say `HasRequired()`, you would say `HasOne().WithMany().IsRequired()`.
 
-This new syntax provides more exact specification about what it is we want the relationship to be, so it would be good to eventually migrate to the new syntax. In the mean time, I have implemented a new class to perform a bridge in the mean time.
+This new syntax provides more exact specification about what it is we want the relationship to be, so it would be good to eventually migrate to the new syntax. In the mean time, I have implemented a shim class to simulate the old style. We should migrate to the new style before making this final.
 
 EF6 example:
 ```
@@ -45,7 +45,7 @@ public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricVa
 }
 ```
 
-Pure EF Core example:
+EF Core example:
 ```
 public partial class MetricValueConfiguration : IEntityTypeConfiguration<MetricValue>
 {
@@ -56,20 +56,6 @@ public partial class MetricValueConfiguration : IEntityTypeConfiguration<MetricV
             .IsRequired()
             .HasForeignKey( p => p.MetricId )
             .OnDelete( DeleteBehavior.Cascade );
-    }
-}
-```
-
-Configuration with my bridge code:
-```
-public partial class MetricValueConfiguration : EntityTypeConfiguration<MetricValue>
-{
-    public override void Configure()
-    {
-        this.HasRequired( p => p.Metric )
-            .WithMany( p => p.MetricValues )
-            .HasForeignKey( p => p.MetricId )
-            .WillCascadeOnDelete( true );
     }
 }
 ```
