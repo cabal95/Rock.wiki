@@ -22,6 +22,9 @@ This library is not supported in .NET Core. Functionality would have to be migra
 
 EF Core does not support the `Index` attribute. They said it was because it had lots of issues and you should now create indexes during model config. I think those issues are unrelated to how we use it, so we can probably implement our own index creation code.
 
+### Duplicate API Routes
+
+It looks like duplicate API routes are not supported. An example of this is the `api/{controller}/LaunchWorkflow/{id}` routes. There are two identical routes, the only difference is in the query string. This doesn't seem possible anymore.
 
 ## Changed features
 
