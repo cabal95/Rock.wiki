@@ -16,7 +16,11 @@ Currently, you cannot configure composite keys with the `[Key]` attribute. We mi
 
 ### DDay.iCal
 
-This library is not supported in .NET Core. Functionality would have to be migrated to `iCal.Net` package.
+This library is not supported in .NET Core. Functionality has been migrated to `iCal.Net` package.
+
+### ImageResizer
+
+This library is not supported in .NET Core. Functionality has been replaced with ImageSharp - needs testing.
 
 ### IndexAttribute
 
