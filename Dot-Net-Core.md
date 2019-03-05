@@ -87,3 +87,11 @@ qry = qry.Where( a => a.PersonId == 1 );
 * `System.Data.Entity.EntityState` => `Microsoft.EntityFrameworkCore.EntityState`
 * Extensions methods that used to be in `System.Data.Entity` are now in `Microsoft.EntityFrameworkCore`, such as `.AsNoTracking()`.
 * `rockContext.Database.CommandTimeout` => `rockContext.Database.SetCommandTimeout()`
+
+
+
+# Other links of interest
+
+DotLiquid replacement: https://github.com/sebastienros/fluid, https://github.com/lunet-io/scriban
+
+Benchmarking: https://github.com/codesenberg/bombardier
