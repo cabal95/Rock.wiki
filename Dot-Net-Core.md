@@ -85,6 +85,10 @@ IQueryable<PersonAlias> qry = new PersonAliasService( rockContext ).Queryable().
 qry = qry.Where( a => a.PersonId == 1 );
 ```
 
+### HttpContext
+
+HttpContext is in a new namespace and does not provide a `Current` accessor. A shim has been installed to provide `HttpContext.Current` but ASP.Net Core is moving people away from accessing the "current" context unless it has been explicitly passed in the call chain.
+
 ## Namespace and Class name changes
 
 * `System.Data.Entity.Infrastructure.DBEntityEntry` => `Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry`
