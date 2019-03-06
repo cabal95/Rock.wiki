@@ -34,6 +34,8 @@ It looks like duplicate API routes are not supported. An example of this is the 
 
 If `AsNoTracking()` is used, then any properties of the returned entities will not be lazy loaded and an error will be thrown if they are accessed. This is not a bug or deficiency, it seems to be by design.
 
+See https://github.com/aspnet/EntityFrameworkCore/issues/13173
+
 ## Changed features
 
 ### Entity Configuration
