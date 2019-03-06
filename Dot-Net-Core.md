@@ -30,6 +30,10 @@ EF Core does not support the `Index` attribute. They said it was because it had 
 
 It looks like duplicate API routes are not supported. An example of this is the `api/{controller}/LaunchWorkflow/{id}` routes. There are two identical routes, the only difference is in the query string. This doesn't seem possible anymore.
 
+### AsNoTracking does not support lazy loading
+
+If `AsNoTracking()` is used, then any properties of the returned entities will not be lazy loaded and an error will be thrown if they are accessed. This is not a bug or deficiency, it seems to be by design.
+
 ## Changed features
 
 ### Entity Configuration
