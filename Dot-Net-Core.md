@@ -18,6 +18,10 @@ Currently, you cannot configure composite keys with the `[Key]` attribute. We mi
 
 This library is not supported in .NET Core. Functionality has been migrated to `iCal.Net` package.
 
+### EntityFramework.Utilities
+
+This is used for some of the Bulk Insert operations and is not supported. Replaced with EFCore.BulkExtensions package.
+
 ### ImageResizer
 
 This library is not supported in .NET Core. Functionality has been replaced with ImageSharp - needs testing.
