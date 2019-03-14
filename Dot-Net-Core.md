@@ -40,6 +40,10 @@ If `AsNoTracking()` is used, then any properties of the returned entities will n
 
 See https://github.com/aspnet/EntityFrameworkCore/issues/10042
 
+### Active Directory
+
+Active Directory authentication is not supported on non-Windows platforms. I'm not sure if this is a huge issue as any AD server can do basic LDAP authentication instead. It would just mean something that people need to be aware of during the migration process.
+
 ## Changed features
 
 ### Entity Configuration
