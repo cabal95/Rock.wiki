@@ -108,6 +108,11 @@ HttpContext is in a new namespace and does not provide a `Current` accessor. A s
 The quartz library that is compatible with NET Core has had some pretty heavy changes. Primarily it is all async
 driven now, which means we need to re-write the jobs a little bit. This work has not been done yet.
 
+### Date Column
+
+The date column is now generated as a `datetime2(7)` instead of `datetime`. This is better as `datetime` was basically deprecated. A migration might be needed to convert existing `datetime` columns to `datetime2(7)`.
+
+
 ## Namespace and Class name changes
 
 * `System.Data.Entity.Infrastructure.DBEntityEntry` => `Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry`
