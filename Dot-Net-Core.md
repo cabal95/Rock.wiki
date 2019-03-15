@@ -110,7 +110,8 @@ driven now, which means we need to re-write the jobs a little bit. This work has
 
 ### Date Column
 
-The date column is now generated as a `datetime2(7)` instead of `datetime`. This is better as `datetime` was basically deprecated. A migration might be needed to convert existing `datetime` columns to `datetime2(7)`.
+The date column is now generated as a `datetime2(7)` instead of `datetime`. This is better as `datetime` was basically deprecated. A migration might be needed to convert existing `datetime` columns to `datetime2(7)`. The problem is, as I'm looking at this, is that you cannot alter columns if they are part of an index, and a few of these columns are part of an index.
+
 
 
 ## Namespace and Class name changes
