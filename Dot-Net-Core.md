@@ -123,6 +123,24 @@ The date column is now generated as a `datetime2(7)` instead of `datetime`. This
 
 
 
+# New Possible Features
+
+## Isolated Plugins
+
+While not 100% truly isolated (meaning, a plugin can still fully lockup processing), .NET Core has support for semi-isolated assembly contexts. Specifically, we can have two plugin DLLs that each reference a different version of the same DLL and they will work fine together. The only caveat would be, as long as they do not accept an object from that common DLL.
+
+An example might be two plugins that use Twilio. If Rock calls a method in plugin A and it returns an instantiated Twilio object from Twilio-1.0.0.dll, which in turn is passed to plugin B, which uses Twilio-2.0.0.dll, then things will go bad. However, I don't think that ever happens.
+
+A more concrete helpful example of this would be a plugin that wants to use the latest features of Newtonsoft.Json 12, but Rock is currently only using v11. Since the use of that DLL would be isolated to the plugin's internal use (meaning it's not returning any Type instances from that DLL), both assembly versions could exist in-memory.
+
+## Dynamic compilation
+
+While this is technically something we have now in ASP Websites, .NET Core 3 is adding this as a feature. Or more specifically, we have been able to do this since .NET Core 2.0 with Roslyn. We can compile code into an in-memory assembly and then execute it. So we could allow block types to be defines in `.cs` files that are compiled at run-time, thus allowing admins to easily create their own and/or copy/modify existing ones.
+
+What .NET Core 3 adds is the ability to _unload_ those assemblies so they no longer take up memory. This is a cooperative unload, meaning we have to be careful to not maintain any references to anything inside the assembly otherwise GC can't free up those references and unload the assembly. This shouldn't be too difficult. I would propose that a list of "dynamic block types" is kept in memory and whenever an on-disk file changes, we re-compile everything and then replace the "dynamic block types" list. Any in-progress requests would continue to use the old block type but as soon as the page reloaded it would use the new block type.
+
+As a bonus, the Rock website wouldn't restart so it should only take a couple seconds to "swap out" the code.
+
 # Other links of interest
 
 DotLiquid replacement: https://github.com/sebastienros/fluid, https://github.com/lunet-io/scriban
