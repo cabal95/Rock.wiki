@@ -185,12 +185,12 @@ Same as TestEFQuery but uses a single RockContext for all iterations.
 
 Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username/password. Not the best lab setup. Tests were done on a Win10 Host, inside a VirtualBox VM with a Win10 Guest. Guest ran SQL Server + Rock Server + ApacheBench.
 
-* Concurrency = 5, 10,000 requests
+* Concurrency 5, 10,000 Requests
   * EF Core 2.2: 22.45 rps
   * EF6: 22.53 rps
-* Concurrency = 10, 10,000 requests
+* Concurrency 10, 10,000 Requests
   * EF Core 2.2: 20.90 rps
   * EF6: 19.54 rps
-* Concurrency = 25, 10,000 requests
+* Concurrency 25, 10,000 Requests
   * EF Core 2.2: 22.97
   * EF6: 22.52 rps
