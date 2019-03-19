@@ -141,8 +141,42 @@ What .NET Core 3 adds is the ability to _unload_ those assemblies so they no lon
 
 As a bonus, the Rock website wouldn't restart so it should only take a couple seconds to "swap out" the code.
 
+
 # Other links of interest
 
 DotLiquid replacement: https://github.com/sebastienros/fluid, https://github.com/lunet-io/scriban
 
 Benchmarking: https://github.com/codesenberg/bombardier
+
+
+
+# Performance
+
+## LavaTest
+
+Queries a single person from the database to populate `CurrentPerson` and then runs a small Lava snippet that uses the `Campus` and `Groups` filters.
+
+* EF Core 2.2: 7.72ms/ea
+* EF6: 6.72ms
+
+## TestEFQuery
+
+Creates a context for each iteration and runs the following query:
+
+```
+var person = new GroupService( rockContext ).Queryable()
+    .Where( g => g.Id == 2 && g.GroupType.Id == 1 )
+    .SelectMany( g => g.Members )
+    .Select( m => m.Person )
+    .First();
+```
+
+* EF Core 2.2: 2.45ms
+* EF6: 1.80ms
+
+## TestEFQuerySingleContext
+
+Same as TestEFQuery but uses a single RockContext for all iterations.
+
+* EF Core 2.2: 1.25ms
+* EF6: 1.17ms
