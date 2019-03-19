@@ -181,6 +181,8 @@ Same as TestEFQuery but uses a single RockContext for all iterations.
 * EF Core 2.2: 1.25ms
 * EF6: 1.17ms
 
+Based on the speed difference between this and the previous test, it's obvious that creating a `RockContext` takes some time. I don't have a good way to test this theory, but I suspect that the average request creates a couple RockContexts via various calls (loading the Person record, loading items into cache, Lava filters, etc.). Granted this only accumulates up to a few milliseconds, but I wonder if it makes sense to allocate a single RockContext for each incoming HttpContext request that will live throughout the life of the request. This would be a read-only context but could be shared for the entire lifetime of the request.
+
 ## /api/Auth/Login
 
 Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username/password. Not the best lab setup. Tests were done on a Win10 Host, inside a VirtualBox VM with a Win10 Guest. Guest ran SQL Server + Rock Server + ApacheBench.
