@@ -203,7 +203,7 @@ Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username
 
 A test was build that uses both Fluid and DotLiquid to parse and render the Rock theme `PageNav.lava` file. This seemed like a good test as it uses only the `ResolveRockUrl` filter which is easily re-built for Fluid. It does use a fair amount of entity property access. To make the test fair, a custom ResolveRockUrl filter was created for the DotLiquid version that exactly matches the one built for Fluid. In both cases the page data, merge fields, etc. are pre-loaded a single time and re-used for each iteration of the test.
 
-Because of the above mentioned things, the times below reflect the parsing of the lava template and the rendering and nothing else (meaning I didn't use the standard `ResolveMergeFields` as that would add extra overhead to the results - and for this particular test those extra bits it provides are not used).
+Because of the above mentioned things, the times below reflect the parsing of the lava template, the rendering, and access to the various `PageCache` properties to get the results. I did not use the standard `ResolveMergeFields` as that would add extra overhead to the results - and for this particular test those extra bits it provides are not used for this lava file.
 
 * DotLiquid: 11.24ms/run
 * Fluid: 3.02ms/run
