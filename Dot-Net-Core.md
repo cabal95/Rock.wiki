@@ -154,6 +154,20 @@ Benchmarking: https://github.com/codesenberg/bombardier
 
 These performance tests were performed with 10,000 iterations and the average run length used. Meaning, the total time to run 10,000 iterations was taken and then divided by 10,000 to get the duration-per-run.
 
+## TestContextCreation
+
+Simply creates a context inside a using statement.
+
+* EF Core 2.2: 1.04ms
+* EF6: 0.13ms
+
+## TestContextConnection
+
+Creates a context inside a using statement and executes a `SELECT 1` statement.
+
+* EF Core 2.2: 3.99ms
+* EF6: 1.00ms
+
 ## LavaTest
 
 Queries a single person from the database to populate `CurrentPerson` and then runs a small Lava snippet that uses the `Campus` and `Groups` filters.
