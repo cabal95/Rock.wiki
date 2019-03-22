@@ -183,6 +183,7 @@ Same as TestEFQuery but uses a single RockContext for all iterations.
 
 Based on the speed difference between this and the previous test, it's obvious that creating a `RockContext` takes some time. I don't have a good way to test this theory, but I suspect that the average request creates a couple RockContexts via various calls (loading the Person record, loading items into cache, Lava filters, etc.). Granted this only accumulates up to a few milliseconds, but I wonder if it makes sense to allocate a single RockContext for each incoming HttpContext request that will live throughout the life of the request. This would be a read-only context but could be shared for the entire lifetime of the request.
 
+
 ## /api/Auth/Login
 
 Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username/password. Not the best lab setup. Tests were done on a Win10 Host, inside a VirtualBox VM with a Win10 Guest. Guest ran SQL Server + Rock Server + ApacheBench.
@@ -196,3 +197,15 @@ Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username
 * Concurrency 25, 10,000 Requests
   * EF Core 2.2: 22.97
   * EF6: 22.52 rps
+
+
+## Fluid performance
+
+A test was build that uses both Fluid and DotLiquid to parse and render the Rock theme `PageNav.lava` file. This seemed like a good test as it uses only the `ResolveRockUrl` filter which is easily re-built for Fluid. It does use a fair amount of entity property access. To make the test fair, a custom ResolveRockUrl filter was created for the DotLiquid version that exactly matches the one built for Fluid. In both cases the page data, merge fields, etc. are pre-loaded a single time and re-used for each iteration of the test.
+
+Additionally, after the test was built I verified that the results were identical by calculating the SHA1 of the resulting text. Once they were verified to be identical the SHA1 calculation was commented out.
+
+* DotLiquid: 11.24ms/run
+* Fluid: 3.02ms/run
+
+Because of the above mentioned things, the times above reflect the parsing of the lava template and the rendering and nothing else (meaning I didn't use the standard `ResolveMergeFields` as that would add extra overhead to the results - and for this particular test those extra bits it provides are not used).
