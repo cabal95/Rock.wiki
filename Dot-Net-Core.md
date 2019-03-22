@@ -216,6 +216,23 @@ Using ApacheBench to test the /api/Auth/Login API endpoint with a valid username
   * EF6: 22.52 rps
 
 
+## /api/DefinedValues/1
+
+Using ApacheBench to test the /api/DefinedValues/1 API endpoint with a valid rock cookie. Not the best lab setup. Tests were done on a Win10 Host, inside a VirtualBox VM with a Win10 Guest. Guest ran SQL Server + Rock Server + ApacheBench.
+
+> To be honest, these numbers were all over the place, with variance of up to 30% between runs. What I take from the numbers I got is performance is "about on par" between the two.
+
+* Concurrency 5, 100,000 Requests
+  * EF Core 2.2 Kestrel: 422.32 rps
+  * EF6: 519 rps
+* Concurrency 10, 100,000 Requests
+  * EF Core 2.2 Kestrel: 521.08 rps
+  * EF6: 407.20 rps
+* Concurrency 25, 10,000 Requests
+  * EF Core 2.2 Kestrel: 530.92 rps
+  * EF6: 541.76 rps
+
+
 ## Fluid performance
 
 A test was built that uses both Fluid and DotLiquid to parse and render the Rock theme `PageNav.lava` file. This seemed like a good test as it uses only the `ResolveRockUrl` filter which is easily re-built for Fluid. It does use a fair amount of entity property access. To make the test fair, a custom ResolveRockUrl filter was created for the DotLiquid version that exactly matches the one built for Fluid. In both cases the page data, merge fields, etc. are pre-loaded a single time and re-used for each iteration of the test.
