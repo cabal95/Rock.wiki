@@ -152,12 +152,14 @@ Benchmarking: https://github.com/codesenberg/bombardier
 
 # Performance
 
+These performance tests were performed with 10,000 iterations and the average run length used. Meaning, the total time to run 10,000 iterations was taken and then divided by 10,000 to get the duration-per-run.
+
 ## LavaTest
 
 Queries a single person from the database to populate `CurrentPerson` and then runs a small Lava snippet that uses the `Campus` and `Groups` filters.
 
-* EF Core 2.2: 7.72ms
-* EF6: 6.72ms
+* EF Core 2.2: 17.13ms
+* EF6: 4.78ms
 
 ## TestEFQuery
 
@@ -171,15 +173,15 @@ var person = new GroupService( rockContext ).Queryable()
     .First();
 ```
 
-* EF Core 2.2: 2.45ms
-* EF6: 1.80ms
+* EF Core 2.2: 10.24ms
+* EF6: 1.81ms
 
 ## TestEFQuerySingleContext
 
 Same as TestEFQuery but uses a single RockContext for all iterations.
 
-* EF Core 2.2: 1.25ms
-* EF6: 1.17ms
+* EF Core 2.2: 3.72ms
+* EF6: 1.32ms
 
 Based on the speed difference between this and the previous test, it's obvious that creating a `RockContext` takes some time. I don't have a good way to test this theory, but I suspect that the average request creates a couple RockContexts via various calls (loading the Person record, loading items into cache, Lava filters, etc.). Granted this only accumulates up to a few milliseconds, but I wonder if it makes sense to allocate a single RockContext for each incoming HttpContext request that will live throughout the life of the request. This would be a read-only context but could be shared for the entire lifetime of the request.
 
@@ -205,8 +207,8 @@ A test was build that uses both Fluid and DotLiquid to parse and render the Rock
 
 Because of the above mentioned things, the times below reflect the parsing of the lava template, the rendering, and access to the various `PageCache` properties to get the results. I did not use the standard `ResolveMergeFields` as that would add extra overhead to the results - and for this particular test those extra bits it provides are not used for this lava file.
 
-* DotLiquid: 11.24ms/run
-* Fluid: 3.02ms/run
+* DotLiquid: 11.05ms/run
+* Fluid: 1.37ms/run
 
 Additionally, after the test was built I verified that the results were identical by calculating the SHA1 of the resulting text. Once they were verified to be identical the SHA1 calculation was commented out.
 
