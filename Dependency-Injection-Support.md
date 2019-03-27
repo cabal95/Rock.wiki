@@ -62,6 +62,19 @@ var person = personService.Get( personId );
 
 We can now overload the `RockContext` service with our mock version that provides a mock version of `PersonService` as well. Our unit test can now proceed without needing access to the database (because our mocks provide dummy data already in memory).
 
+Currently, creating a `RockContext` is a somewhat expensive operation. On my system it takes 0.13ms to create a context (this is just context, no connection to the database has been initialized). This is due to all the `DbSet<>` properties in the `RockContext` that must be pre-initialized even if we never use them - which we almost never do. Without these it takes only 0.01ms to initialize a context.
+
+By moving to this type of model, we are essentially Lazy initializing the 100+ `DbSet<>` instances. If we only ever use `PersonService` on that specific `RockContext` it's only going to initialize that one `DbSet<>`, thus saving us 0.12ms per `RockContext`. While not huge, this easily offsets the expense of adding in Dependency Injection we incur as seen below.
+
+> Note, I have only tested the performance of the above. I have not actually tried working without the `DbSet<>` properties all existing. But I assume it will be fine since that is essentially how all plugin provided model's operate. As far as I know, they only exist in the `xyzService` classes of the plugins.
+
+
+# Unit Testing
+
+One primary reason this is important for unit testing is that so many methods, example cache related classes, create their own `RockContext`. So if I am building a unit test to see if the code that determines the best Person match for an incoming SMS message works, I need a real database. This is because that code will fire up a `DefinedValueCache.Get()` request for various phone number types. Since I have no control over this method, I can't intercept those calls to cache, nor can I intercept the cache's call to the database to load the initial value.
+
+Using a `RockRequestContext` class with dependency injection allows me to mock up and pre-populate any required information for that one specific unit of code I am testing.
+
 
 # Performance
 
@@ -84,3 +97,10 @@ To put things in time per instance:
 3. Dependency Injection: 2.375 µs
 
 So, it is true that dependency injection does take longer... But we are talking about less than 2.333 microseconds longer. That is just barely longer than the lifetime of a [muon](https://en.wikipedia.org/wiki/Muon). To that end, I don't think performance is an issue unless somebody decides to instantiate millions of instances in a single web request.
+
+
+# When?
+
+The question would be, "when do we change?". I would propose that we could begin making these changes to core in Rock v10. For now, the plethora of `DbSet<>` properties would remain and the `xyzService` classes would still allow direct instantiation, though they would be marked as obsolete so that plugin authors are informed of the new way to do things.
+
+Rock v2.0.0 could finally do away with the old obsolete constructors (or rather, they would still need to exist in code for the Dependency Injection system to use, but the obsolete marker would be changed to be an error).
