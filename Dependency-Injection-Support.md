@@ -31,7 +31,7 @@ var personService = new PersonService( rockContext, hostingEnvironment );
 var person = personService.Get( personId );
 ```
 
-That is assuming the caller even had access to the hosting environment.
+That is assuming the caller even had access to the hosting environment. Since we don't want to make changes to the constructors, we often find convoluted ways to gain access to those bits of information via static properties or methods, which can prove to be just as difficult to unit test around.
 
 The DI way of doing that would be:
 
