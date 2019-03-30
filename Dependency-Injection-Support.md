@@ -6,8 +6,14 @@ Basically, it's a method of [IoC](https://en.wikipedia.org/wiki/Inversion_of_con
 
 I think we would gain in two ways.
 
-1. A more easily maintained framework.
-2. A more easily unit tested framework, without depending on database access.
+1. A more easily unit tested framework, without depending on database access.
+2. A more easily maintained framework.
+
+Why does the framework become easier to maintain? Well, it actually doesn't get a _ton_ better, mostly because we are already doing a lot of IoC via our components. For example, take the PBX integration. We are essentially doing the same because user code says "Give me a reference to the active PBX component" and we initialize and return the component.
+
+Now, this is a bit of an odd example, but hopefully it will translate. If some new xyzService class requires a PBX component to function properly, it's constructor method would just include an `IPBXComponent` parameter. When it's created, the current PBX component would automatically be created, initialized and passed to the constructor.
+
+Further down I will cover item 1, why this is good for unit testing. Directly below you will see how it would be implemented.
 
 ## Model Services
 
