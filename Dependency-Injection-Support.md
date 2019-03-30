@@ -11,9 +11,38 @@ I think we would gain in two ways.
 
 Why does the framework become easier to maintain? Well, it actually doesn't get a _ton_ better, mostly because we are already doing a lot of IoC via our components. For example, take the PBX integration. We are essentially doing the same because user code says "Give me a reference to the active PBX component" and we initialize and return the component.
 
-Now, this is a bit of an odd example, but hopefully it will translate. If some new xyzService class requires a PBX component to function properly, it's constructor method would just include an `IPBXComponent` parameter. When it's created, the current PBX component would automatically be created, initialized and passed to the constructor.
+Why not just keep doing it the way we are now? Well, it really comes down to unit testing. Right now, we initialize a PBX component like this:
 
-Further down I will cover item 1, why this is good for unit testing. Directly below you will see how it would be implemented.
+```
+public List<CdrRecord> LoadCallRecords( DateTime start, DateTime end )
+{
+    var pbx = PbxContainer.GetActiveComponent();
+    ...
+}
+```
+
+That is certainly easy, and friendly to our code to understand when reading it later. The problem is, what if we want to unit-test the piece of code that includes the above line? Suddenly, we need a fully functional database because we can't override a static class method (`GetActiveComponent`). The DI version of the above would be something like:
+
+```
+public List<CdrRecord> LoadCallRecords( RockRequestContext rockRequestContext, DateTime start, DateTime end )
+{
+    var pbx = rockRequestContext.GetService<PbxComponent>();
+    ...
+}
+```
+
+It's still fairly easy to understand when looking at the code. But it adds a very important aspect. We are now calling an instance method and saying "hey, I want whatever instance of some class that handles PBX stuff". In a unit test, we can now tell that `rockRequestContext` object to use our `DummyPbxComponent` instance when returning the `PbxComponent` service. No database access has been required.
+
+Another example is Attribute Values. Currently, the way Attribute Values is handled is essentially hard coded in the `Helper.LoadAttributes()` method. If we want to provide dummy values during unit testing, well, we are kind of stuck. Okay in reality we can generate a bunch of bogus AttributeValueCache objects and pre-populate the `AttributeValues` property, but that is messy and cannot be used to provide attribute values for an object that we didn't initialize ourselves.
+
+If we created an `IAttributeValueProvider` interface with methods `LoadAttributes` and `SaveAttributes` and if the `Helper.LoadAttributes()` method were to use that interface, then we could write a unit test that does something like:
+
+```
+rockRequestContext.AddService<IAttributeValueProvider, DummyAttributeValueProvider>();
+doSomethingWithAttributes();
+```
+
+Now our dummy attribute value provider will be used by _any method_ that tries to load attributes.
 
 ## Model Services
 
