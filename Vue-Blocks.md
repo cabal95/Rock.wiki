@@ -194,26 +194,16 @@ The syntax is also, I think, a bit friendlier when working with pure logic class
 
 These are not show stoppers, but they are things that should be considered.
 
-1. Vue is designed from the ground up to be run on Node. That doesn't mean it _only_ works on Node, but it does present some complications when looking for existing components that we can re-use.
+1. Vue is designed from the ground up to be run on Node. That doesn't mean it _only_ works on Node, but it does present some complications when looking for existing components that we can re-use. To summarize the problem here, normally you run a "webpack" which compiles all your JavaScript into a single `app.js` file, with all dependencies included. We don't really have that option.
 
-One reason for this design is that Vue is not designed around the idea of plugins in production. By this I mean each component is essentially a plugin, but this is all at development time. Vue is meant to be compiled into a single massive JS file before being deployed to production. Part of the reason for this is that the JavaScript syntax used by Vue and it's components is not supported in all browsers. Therefore the "compile" step is also a "transpile" where it takes the more advanced language (which is far easier to code in) and transpiles it to the older JS language supported by more browsers.
-
-2. On the fly changes. Meaning, currently if a user wants to make a small tweak to an existing block, they can just edit the `.ascx` or `.ascx.cs` file, make their change and it automatically recompiles and shows up.
-
-Because of the above issue we either need to require that Node also be installed alongside Rock so that we can use it to "compile" the site on the fly; not allow the end-user to ever make any changes; or find a way to compile on the fly without Node.
+2. On the fly changes. Meaning, currently if a user wants to make a small tweak to an existing block, they can just edit the `.ascx` or `.ascx.cs` file, make their change and it automatically recompiles and shows up. If we use pure JavaScript, this won't be a problem. They can just edit the JS and make their changes. If we go the route of TypeScript, we would need a way to transpile on the fly if there are changes.
 
 
 # Potential Solutions
 
-1. Vue does provide a "browser version" that is intended to be used without Node. The trick is getting everything wrapped together, which means using something like [RequireJS](https://requirejs.org/) to dynamically load all dependencies. This works, but because it is asynchronous to load the scripts now, the page "loads" without content and things start "popping in" one at a time. This might present a less than desirable UX so we might need to find a way to delay the rendering of the page until all the Vue pieces are ready.
+1. Vue does provide a "browser version" that is intended to be used without Node. The trick is getting everything wrapped together, which means using something like [RequireJS](https://requirejs.org/) to dynamically load all dependencies. This works, but because it is asynchronous to load the scripts now, the page "loads" without content and things start "popping in" one at a time. This might present a less than desirable UX so we might need to find a way to delay the rendering of the page until all the Vue pieces are ready. This isn't a big issue, it just means we have to make sure we are using 3rd party JS modules compatible with AMD (asynchronous module definition) or UMD (universal module definition).
 
-2. This is a more troublesome thing to fix. So far, everything I have found that transpiles is built with JavaScript. Which means there are no native C# libraries to do it - thus it means they are very slow to run as we have to run them inside a JavaScript engine.
-
-One solution is to use pure ES6 modules/support. This would mean dropping support for IE entirely. Recent versions of other browsers have support. This solution would of course mean we can't use TypeScript.
-
-The second solution would be to use a local Node installation to transpile the modules as needed. But this requires us to figure out how to install Node, which could be impossible with nearly all hosting solutions.
-
-A third solution would be to use a JavaScript engine to transpile the modules as needed (probably much slower, but doesn't require figuring out how to install Node). This is probably the best way to go, and to keep compiled (and expect developers to pre-compile) versions on disk. This would mean in normal circumstances, we would never need to re-compile anything unless the admin made changes to files themselves.
+2. This is a more troublesome thing to fix. So far, everything I have found that transpiles TypeScript is built with JavaScript. Which means there are no native C# libraries to do it - thus it means they are very slow to run as we have to run them inside a JavaScript engine. So if we want to use TypeScript, I believe the solution would be to include a TypeScript transpiler that is run from inside a JavaScript engine on the server and cache the results to disk as their `.js` counterpart. Then we only need the slow transpile when the user actually changes something. Developers would be expected to pre-transpile their code ahead of time. One caveat of this, is that it would be difficult (not impossible) to find a way to pre-transpile the `.vue` files since they contain both HTML and JavaScript/TypeScript in a single file.
 
 
 # .NET Framework or .NET Core
