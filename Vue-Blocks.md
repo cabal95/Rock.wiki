@@ -62,8 +62,15 @@ Above, we mentioned the Defined Type Check List block written in Vue. Below is t
 ```
 public class DefinedTypeCheckList : VueBlock
 {
-    public override async Task RenderAsync( TextWriter writer )
+    public DefinedTypeCheckList()
     {
+        AppPath = "~/Blocks/Utility/DefinedTypeCheckList.vue";
+    }
+
+    public override void PreRender()
+    {
+        base.PreRender();
+
         bool hideBlockWhenEmpty = GetAttributeValue( "HideBlockWhenEmpty" ).AsBoolean();
         var items = GetItemList();
 
@@ -72,9 +79,9 @@ public class DefinedTypeCheckList : VueBlock
             return;
         }
 
-        await RegisterVueApp( writer, "Blocks/Utility/DefinedTypeCheckList.vue", new
+        AppPath = "~/Blocks/Utility/DefinedTypeCheckList.vue";
+        AppOptions = new
         {
-            BlockId,
             Items = items,
             Title = GetAttributeValue( "ChecklistTitle" ),
             Description = GetAttributeValue( "ChecklistDescription" )
@@ -84,11 +91,11 @@ public class DefinedTypeCheckList : VueBlock
     protected List<Item> GetItemList() { ... }
 
     [ActionName( "SetSelected" )]
-    public async Task<IActionResult> SetSelected( int id, bool state ) { ... }
+    public IActionResult SetSelected( int id, bool state ) { ... }
 }
 ```
 
-The `RegisterVueApp` method is defined in the `VueBlock` class. It takes three parameters. The TextWriter to write any HTML output to, The path to the `.vue` file, and any options to pass to the `.vue` JavaScript.
+The `AppPath` declares the path to the `.vue` file which contains the Vue application. The `AppOptions` will be serialized and passed to the Vue application during initialization.
 
 Additionally, it is defining an action method that can be called from the JavaScript. There is no "view state" like in WebForms, but it does execute in the known context of having it's page populated, knowing who the user is, etc. If you really needed to use View State of some kind you could encrypt it and pass it as an option to the JavaScript and then check it in the `SetSelected` method.
 
@@ -108,10 +115,10 @@ Next, the full content of the `DefinedTypeCheckList.vue` file (defined as TypeSc
     import Vue from 'Scripts/vue';
     declare var template: string;
 
-    export default function (id, options) {
+    export default function (elementSelector, options, apiBaseUrl) {
         return new Vue({
             template: template,
-            el: '#' + id,
+            el: elementSelector,
             data: options,
             components: {
                 'item': CheckListItem
@@ -133,7 +140,7 @@ Next, the full content of the `DefinedTypeCheckList.vue` file (defined as TypeSc
                         body: JSON.stringify(data)
                     };
 
-                    fetch('/api/BlockAction/' + this.BlockId + '/SetSelected', options)
+                    fetch(`${apiBaseUrl}/SetSelected', options)
                         .then(function (res) {
                             if (res.ok !== true) {
                                 item.Selected = !data.Parameters.state;
@@ -208,3 +215,7 @@ The second solution would be to use a local Node installation to transpile the m
 
 A third solution would be to use a JavaScript engine to transpile the modules as needed (probably much slower, but doesn't require figuring out how to install Node). This is probably the best way to go, and to keep compiled (and expect developers to pre-compile) versions on disk. This would mean in normal circumstances, we would never need to re-compile anything unless the admin made changes to files themselves.
 
+
+# .NET Framework or .NET Core
+
+I actually have working examples for both. The "behind the scenes" Vue Block, which is pure logic, is the same in both cases. In the .NET Core format, that is pretty much all we need. In the .NET Framework format, there is a UserControl wrapper around it that is essentially empty except for the reference to the behind-the-scenes Vue Block class.
