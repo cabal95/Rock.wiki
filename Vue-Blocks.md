@@ -202,9 +202,9 @@ Because of the above issue we either need to require that Node also be installed
 
 2. This is a more troublesome thing to fix. So far, everything I have found that transpiles is built with JavaScript. Which means there are no native C# libraries to do it - thus it means they are very slow to run as we have to run them inside a JavaScript engine.
 
-One solution is to use pure ES6 modules/support. This would mean dropping support for IE entirely. Recent versions of other browsers have support.
+One solution is to use pure ES6 modules/support. This would mean dropping support for IE entirely. Recent versions of other browsers have support. This solution would of course mean we can't use TypeScript.
 
 The second solution would be to use a local Node installation to transpile the modules as needed. But this requires us to figure out how to install Node, which could be impossible with nearly all hosting solutions.
 
-A third solution would be to use a JavaScript engine to transpile the modules as needed (probably much slower, but doesn't require figuring out how to install Node).
+A third solution would be to use a JavaScript engine to transpile the modules as needed (probably much slower, but doesn't require figuring out how to install Node). This is probably the best way to go, and to keep compiled (and expect developers to pre-compile) versions on disk. This would mean in normal circumstances, we would never need to re-compile anything unless the admin made changes to files themselves.
 
