@@ -154,7 +154,7 @@ Next, the full content of the `DefinedTypeCheckList.vue` file (defined as TypeSc
 ```
 
 
-# TypeScript
+# Language: JavaScript or TypeScript
 
 Vue itself is just JavaScript. This means everything is basically anonymous. Meaning if we define a set of methods that must be implemented in Vue apps/components, the developer has no way to know they didn't implement one until it doesn't work and then they just have to figure out why.
 
@@ -189,23 +189,49 @@ What is nice, is if we don't define `getValidators()` or if we misspelled it, th
 
 The syntax is also, I think, a bit friendlier when working with pure logic classes. Especially since it supports subclassing so we can more easily separate logic layers.
 
-
-# Potential Issues with Vue
-
-These are not show stoppers, but they are things that should be considered.
-
-1. Vue is designed from the ground up to be run on Node. That doesn't mean it _only_ works on Node, but it does present some complications when looking for existing components that we can re-use. To summarize the problem here, normally you run a "webpack" which compiles all your JavaScript into a single `app.js` file, with all dependencies included. We don't really have that option.
-
-2. On the fly changes. Meaning, currently if a user wants to make a small tweak to an existing block, they can just edit the `.ascx` or `.ascx.cs` file, make their change and it automatically recompiles and shows up. If we use pure JavaScript, this won't be a problem. They can just edit the JS and make their changes. If we go the route of TypeScript, we would need a way to transpile on the fly if there are changes.
+The discussion of JavaScript vs TypeScript really comes down to a preference and ability to transpile the TypeScript into JavaScript. Usually this is done before the application is deployed. We may not have that ability. Or rather, if we required people pre-compile their plugins into JavaScript from TypeScript, the syntax is a bit unwieldy for the average admin to just go in and tweak if they need to.
 
 
-# Potential Solutions
+# Methods of loading
 
-1. Vue does provide a "browser version" that is intended to be used without Node. The trick is getting everything wrapped together, which means using something like [RequireJS](https://requirejs.org/) to dynamically load all dependencies. This works, but because it is asynchronous to load the scripts now, the page "loads" without content and things start "popping in" one at a time. This might present a less than desirable UX so we might need to find a way to delay the rendering of the page until all the Vue pieces are ready. This isn't a big issue, it just means we have to make sure we are using 3rd party JS modules compatible with AMD (asynchronous module definition) or UMD (universal module definition).
+## Single App File
 
-2. This is a more troublesome thing to fix. So far, everything I have found that transpiles TypeScript is built with JavaScript. Which means there are no native C# libraries to do it - thus it means they are very slow to run as we have to run them inside a JavaScript engine. So if we want to use TypeScript, I believe the solution would be to include a TypeScript transpiler that is run from inside a JavaScript engine on the server and cache the results to disk as their `.js` counterpart. Then we only need the slow transpile when the user actually changes something. Developers would be expected to pre-transpile their code ahead of time. One caveat of this, is that it would be difficult (not impossible) to find a way to pre-transpile the `.vue` files since they contain both HTML and JavaScript/TypeScript in a single file.
+Vue itself is meant to be used with node and a web packer that generates a single giant JavaScript file with the entire application, all required components and all library dependencies wrapped into a single file. While it might be possible to do that with Rock, it isn't ideal. Even if we could pull it off it would mean a single small change to an existing JavaScript file would require the "main app" file to be repackaged and re-downloaded by all clients. So instead of having to send a new 4Kb file we would have to send a new 1.4MB file (or larger).
+
+## Synchronous Loading
+
+This method requires that all dependencies and components by loaded in synchronous `<script src=".."></script>` tags. Once all the dependencies are loaded we can then insert the logic required to start the application for each block.
+
+### Benefits
+
+* Page loads "all at once" rather than partially loading and then having pieces pop in one at a time.
+
+### Deficiencies
+
+* Modularization is not more difficult.
+* Initial page load is slower since all scripts must fully load an execute before anything can be displayed.
+* C# code must be used to ensure all dependencies are registered before the script itself is registered.
+* All dependencies are locked in at a single version. Two blocks on the same page cannot use two different versions of the same library.
+
+### Asynchronous Loading
+
+This method/concept uses the ideas of modules. Each module is loaded in an isolated manner.
+
+Benefits:
+
+* Each module is isolated. Different versions of the same module can be loaded by different blocks. For example, if Rock ships with Axios-0.18 and a block needs Axios-0.19, it can ship it's own axios-0.19 version and use that as a dependency without conflicting with the one that ships with Rock. One block can use Axios-0.18 and another block on the same page can use Axios-0.19 without problems.
+* The module/application JS code is in charge of defining it's own dependencies, this means no C# code is required to make sure the `<script>` has already been loaded.
+* Sub-dependencies are taken care of for the block. If a block requires Axios-0.18 then it only needs to import Axios-0.18. If Axios-0.18 requires additional dependencies, those will automatically be loaded without the block needing to know about it.
+* Initial page loads faster.
+* Blocks can be written in a more modular fashion.
+
+Deficiencies:
+
+* Each block loads asynchronously, so they may "pop up" on screen at different times.
+* Pure-JavaScript syntax for developing a module is a little complex.
+* Potentially bigger learning curve for developers to build proper modules.
 
 
 # .NET Framework or .NET Core
 
-I actually have working examples for both. The "behind the scenes" Vue Block, which is pure logic, is the same in both cases. In the .NET Core format, that is pretty much all we need. In the .NET Framework format, there is a UserControl wrapper around it that is essentially empty except for the reference to the behind-the-scenes Vue Block class.
+I actually have working code for both. The "behind the scenes" Vue Block, which is pure logic, is the same in both cases. In the .NET Core format, that is pretty much all we need. In the .NET Framework format, there is a UserControl wrapper around it that is essentially empty except for the reference to the behind-the-scenes Vue Block class.
