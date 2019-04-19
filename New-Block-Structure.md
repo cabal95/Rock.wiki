@@ -166,6 +166,8 @@ The last method is the `RegisterAppScripts()` method. Essentially, this method j
 
 ## Sample Blocks
 
+Below are a few sample blocks to demonstrate both a Vue block and a "generic" block.
+
 ### Who Am I?
 
 This is a very simplistic Vue application that simply displays a button on screen that when clicked will perform an AJAX call back to the server to get the name of the logged in person and then display that to the user.
@@ -256,3 +258,56 @@ The `el` and `template` parameters specify how to find the HTML placeholder elem
 Next we define the Vue application data. You cannot reference a property that has not been defined so we define the `Name` property to default to an empty string and we also store the options that were passed to our initializer function from the C# code.
 
 Finally, we define any methods used by this Vue application. We currently only have one, the `whoAmI` function. This method simply uses axios to call an API endpoint. We call the `GetName` action on the C# block code and then take the response and update our `Name` data property. Vue takes care of the rest and automatically shows that `<div>` tag where we display their name.
+
+
+### HTML Content Detail
+
+An HTML Content block is just some static content rendered onto the page. That means we don't need to bother with a Vue application. While in reality, the HTML Content Detail block has a lot of internal logic for dealing with Lava merge fields, caching, etc. -- none of that really affects the final output fact of just rendering static HTML. So we will leave out most of that logic and just show the bare minimum.
+
+**HtmlContentDetail.cs**
+
+```
+public class HtmlContentDetail : RockBlockBase
+{
+    public string _content;
+
+    public HtmlContentDetail( IRockPage rockPage, BlockCache block, PageCache pageCache )
+        : base( rockPage, block, pageCache ) { }
+
+    public override Task PreRenderAsync()
+    {
+        using ( var rockContext = new RockContext() )
+        {
+            var htmlContentService = new HtmlContentService( rockContext );
+            var htmlContent = htmlContentService.GetActiveContent( this.BlockId );
+
+            if ( htmlContent != null )
+            {
+                var mergeFields = Rock.Lava.LavaHelper.GetCommonMergeFields( this.RockPage, this.CurrentPerson );
+                mergeFields.Add( "CurrentPage", this.PageCache );
+
+                _content = await htmlContent.Content.ResolveMergeFieldsAsync( mergeFields );
+            }
+            else
+            {
+                _content = string.Empty;
+            }
+
+            await base.PreRender();
+        }
+    }
+
+    public override void Render( TextWriter writer )
+    {
+        writer.Write( _content );
+    }
+}
+```
+
+This is obviously a very simplified version of the block, but the result is the same. We have an empty constructor to pass along the required information to the base class. Then we have a `Render()` method that simply writes out the data we got earlier in the life cycle.
+
+So finally, the real work is done in the `PreRenderAsync()` method. This loads the data from the database, processes any lava merge fields and then stores the result for later use. We could move all this work into the `Render()` method and it wouldn't cause any problems - it would just be slower.
+
+Notice that we use a (fictitious) Async version of the `ResolveMergeFields` call. Since the `PreRenderAsync()` method is asynchronous, this allows multiple blocks to "pre-render" at the same time. So let's say that our lava merge takes 10ms each time. Let's also assume we have 4 HTML Content Detail blocks on the page, not uncommon. If each one takes 10ms to resolve the merge fields and we put that logic in the `Render()` method, that means it's going to take 40ms total to render the page - and we are not making use of the additional CPU cores.
+
+However, since we do our work in the `PreRenderAsync()` method AND do it in an asynchronous manner, all 4 blocks can "pre-render" their content at the same time. So if we have 4 CPU cores, we can process these methods at the same time, which reduces are page load time down to 10ms total. These gains are not guaranteed but it is a general process flow to follow. Do work that could take time inside the `PreRenderAsync()` method, and do it using asynchronous calls when it makes sense to.
