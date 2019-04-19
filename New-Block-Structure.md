@@ -97,5 +97,162 @@ Because the base block doesn't actually do any pre-rendering work, it's `PreRend
 
 Finally, we also will implement the `IAsyncActionBlock` interface by providing the `ProcessActionAsync()` method. Notice that all the implementation does is call the class method. The reason for this is that it allows a block that does _not_ inherit from `RockBlockBase` to also implement `IAsyncActionBlock` without having to re-invent the same wheel. I did not include it, but the logic for the static `ProcessActionAsync()` method is nearly 100 lines of code, so no sense making them re-write that when they can just use the standard one.
 
-### VueBlock
+### RockVueBlock
 
+```
+public abstract class RockVueBlock : RockBlockBase
+{
+    public string AppPath { get; protected set; }
+    public object AppOptions { get; protected set; }
+    public virtual string AppId => $"VueApp-{BlockId}";
+
+    public RockVueBlock( IRockPage rockPage, BlockCache block, PageCache pageCache )
+        : base( rockPage, block, pageCache ) { }
+
+    public override async Task PreRenderAsync()
+    {
+        await base.PreRenderAsync();
+        if ( AppPath.IsNotNullOrWhiteSpace() )
+        {
+            RegisterCommonVueScripts();
+        }
+    }
+
+    public override void Render( TextWriter writer )
+    {
+        writer.WriteLine( $"<div id='{AppId}'></div>" );
+        if ( AppPath.IsNotNullOrWhiteSpace() )
+        {
+            RegisterAppScripts( writer );
+        }
+        base.Render( writer );
+    }
+
+    private void RegisterCommonVueScripts()
+    {
+        /* Register all the "run-once" JavaScript scripts required to use Vue. */
+    }
+
+    protected virtual void RegisterAppScripts( TextWriter writer )
+    {
+        object options = AppOptions ?? new Dictionary<string, object>(); /* Ensure we have non-null object */
+
+        string script = $@"
+require(['VueLoader!{ResolveRockUrl( AppPath )}'], function (block ) {{
+    block.default('#{AppId}', {options.ToJson()}, '/api/blockaction/{PageCache.Id},{BlockId}');
+}});";
+
+        writer.Write( script );
+    }
+}
+```
+
+So lets talk properties first. This subclass defines 3 properties, two of which must be provided by concrete subclasses. The `AppPath` property defines the path to the file on disk that contains the HTML and JavaScript for the Vue application. For example, `~/Blocks/Utility/WhoAmiI.vue`. Secondly, the `AppOptions` is a generic object that is then serialized to JSON and passed to the Vue application initializor. This would, for example, include certain block settings that might be needed by the JavaScript to properly display the app. Finally, the `AppId` will almost always be fine left as-is, it defines the `id` parameter for the div that will contain the Vue application.
+
+Next we'll cover the overridden methods. We provide a constructor that takes the same three injected parameters and pass them onto the base constructor. Since we don't need to do any other initialization, we are done in our constructor.
+
+The `PreRenderAsync()` method is overridden so that we can ensure all "global level" scripts have been included since that must be done before we start rendering. Basically, this method checks to see if we have actually been configured and then calls a helper method that will do the heavy lifting.
+
+After that, the `Render()`. This method writes out the `<div>` tag that will be used as a placeholder for the Vue application. Then, if we have a valid `AppPath` value, it calls a helper method to render the startup scripts for the Vue application.
+
+Finally, lets talk about those two additional methods. The first is the `RegisterCommonVueScripts()` method. This registers all the "run-once" scripts. For example, this ensures the `require.js` script is registered and also ensures the initial configuration for RequireJS has been set. This must be done as that is how we are loading all the Vue javascript dependencies. Since we are including script files this must be done before rendering as started. The actual content of this method has not been provided above as it's a lot of information and isn't really relevant. The important part is that this method "does everything it needs to" and does it in a way that won't be an issue if it is called more than once.
+
+The last method is the `RegisterAppScripts()` method. Essentially, this method just writes out the JavaScript needed to initialize the Vue application. It does that by using RequireJS to create a dependency on the `AppPath` file so that it is loaded asynchronously. Once it is loaded, we call it's standard initialization method, which takes three parameters:
+
+1. The selector used to identify the `<div>` placeholder.
+2. Any options (or an empty JSON object) that are to be provided to the Vue application.
+3. The base URL to use for `IAsyncBlockAction` callbacks.
+
+
+## Sample Blocks
+
+### Who Am I?
+
+This is a very simplistic Vue application that simply displays a button on screen that when clicked will perform an AJAX call back to the server to get the name of the logged in person and then display that to the user.
+
+**WhoAmI.cs**
+```
+public class WhoAmIVueBlock : RockVueBlock
+{
+    public WhoAmIVueBlock( IRockPage rockPage, BlockCache block, PageCache pageCache )
+        : base( rockPage, block, pageCache )
+    {
+        AppPath = "~/Blocks/Utility/WhoAmI.vue";
+    }
+
+    public override async Task PreRenderAsync()
+    {
+        await base.PreRender();
+
+        AppOptions = new
+        {
+            WelcomeMessage = "Hello, click the button!"
+        };
+    }
+
+    [ActionName( "GetName" )
+    public IActionResult GetName()
+    {
+        return Ok( new
+        {
+            Name = CurrentPerson?.FullName
+        };
+    }
+}
+```
+
+Alright, so this is a fully functional implementation of a Vue block. Obviously it really doesn't do much. Our constructor takes the expected parameters and then sets the `AppPath` so that the base class knows the path to the Vue application file.
+
+Next, the `PreRenderAsync()` override calls the base method to the Vue system is initialized. Then it sets the `AppOptions` that will be used by the JavaScript. Note that this could be put in the constructor and this whole method left out, but I included it to give an idea of the normal flow of a Vue block.
+
+Finally, we define an action that can be called by the JavaScript. The `Ok()` method is a helper that would be defined in `RockVueBlock`. It takes an object as the parameter and constructs a valid OK-200 response, which is returned and eventually used to send the response back to the AJAX request.
+
+**WhoAmI.vue**
+```
+<template>
+    <div>
+        <div>{{ Options.WelcomeMessage }}</div>
+        <a href="#" class="btn btn-default" @click.prevent="whoAmI">Who Am I?</a>
+        <div v-if="Name != ''">Just checked in with the server and it says you are {{ Name }}</div>
+    </div>
+</template>
+<script>
+    define(["require", "exports", "vue", "axios"], function (require, exports, Vue, axios) {
+        "use strict";
+        Object.defineProperty(exports, "__esModule", { value: true });
+        exports.default = function(elementSelector, options, apiBaseUrl) {
+            new Vue.default({
+                el: elementSelector,
+                template: template,
+                data: {
+                    Name: '',
+                    Options: options
+                },
+                methods: {
+                    whoAmI: function() {
+                        var _this = this;
+                        axios.post(`${apiBaseUrl}/GetName`, {})
+                            .then(function (response) {
+                                _this.Name = response.data.Name;
+                            });
+                    }
+                }
+            });
+        }
+    });
+</script>
+```
+
+Okay from the top, we are defining the HTML template that will be used for the Vue application. This is called a SFC (Single File Component) in that the HTML template and the JavaScript are included in a single file. What is happening here is fairly straight forward. Vue applications must have a single root HTML node, so we wrap all the real content in a single `<div>`. That leaves us with only 3 nodes of any consequence.
+
+1. The first `<div>` displays a message that was provided to us from the C# logic.
+2. The `<a>` tag defines a clickable button. The `@click.prevent` attribute defines a click handler to call the method `whoAmI()` defined in the `<script>` section. Finally the `.prevent` part means to call the normal `e.preventDefault();` on the event so it does not run the standard browser handlers.
+3. The last `<div>` tag will display the name of the person, but only if `Name != ''`. That is what the `v-if` attribute does. If the condition is not true, the tag is removed from the DOM.
+
+Now, moving down to the `<script>` section. The first few lines are just boilerplate and setup the dependencies of this JavaScript "module". The real work starts with the `new Vue.default({` line. This initializes a new Vue application with the given parameters.
+
+The `el` and `template` parameters specify how to find the HTML placeholder element and the HTML template to use, that is the contents of the `<template>` tag. There is some magic behind the scenes that defines a variable called `template` which you would then just pass to the same named parameter as we are doing.
+
+Next we define the Vue application data. You cannot reference a property that has not been defined so we define the `Name` property to default to an empty string and we also store the options that were passed to our initializer function from the C# code.
+
+Finally, we define any methods used by this Vue application. We currently only have one, the `whoAmI` function. This method simply uses axios to call an API endpoint. We call the `GetName` action on the C# block code and then take the response and update our `Name` data property. Vue takes care of the rest and automatically shows that `<div>` tag where we display their name.
