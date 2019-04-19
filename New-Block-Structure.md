@@ -48,6 +48,22 @@ public interface IAsyncActionBlock
 
 This interface defines a block that allows API requests to be sent directly to it. This means a block can be instantiated and respond to an AJAX request without having to construct the entire page. The only method that must be implemented is the `ProcessActionAsync()` method. It will be passed the name of the action being called and the `ActionData` object that provides the data for the action (such as query string parameters, POST data, etc.).
 
+### IMobileBlock
+
+```
+public interface IMobileBlock
+{
+    object GetMobileData();
+}
+```
+
+This is abstract as we don't know what a mobile app block will look like yet. The idea isn't so much to say "hey this is what a mobile block would look like" but to say "hey here is a conceptual example of how a block could provide mobile app data". So in this instance we are just defining a method called `GetMobileData()` that returns any object. The object would be used by the "mobile app system" to provide information to the mobile application.
+
+In reality, this interface would probably look very different. Until we know exactly what methods and data would need to be provided, this will suffice to give an example.
+
+A mobile block would also be a "web block" in that it inherits from `IRockBlockBase` as well. That doesn't mean it needs to actually generate any web content, but that does mean it exists as a placeholder in the web space so that users can still configure the blocks and such with the standard UI.
+
+
 ## Classes
 
 ### RockBlockBase
@@ -316,21 +332,21 @@ However, since we do our work in the `PreRenderAsync()` method AND do it in an a
 # Inheritance Tree
 
 ```
-    /----------------\           /-------------------\
-    | IRockBlockBase |           | IAsyncActionBlock |
-    \----------------/           \-------------------/
-             |                            |
-             \-----------\    /-----------|
-                         |    |
-                   -----------------
-                   | RockBlockBase |
-                   -----------------
-                        |    |    |
-                        |    |    \-------------------------\
-                        |    |                              |
-          /-------------/    \-------\                      |
-          |                          |                      |
-    ---------------------       ----------------       ---------------
-    | HtmlContentDetail |       | RockVueBlock |       | MobileBlock |
-    ---------------------       ----------------       ---------------
+    /----------------\           /-------------------\        /--------------\
+    | IRockBlockBase |           | IAsyncActionBlock |        | IMobileBlock |
+    \----------------/           \-------------------/        \--------------/
+             |                            |                         |
+             \-----------\    /-----------|                         |
+                         |    |                                     |
+                   -----------------                                |
+                   | RockBlockBase |                                |
+                   -----------------                                |
+                        |    |    |                                 |
+                        |    |    \-------------------------\       |
+                        |    |                              |       |
+          /-------------/    \-------\                      |       |
+          |                          |                      |       |
+    ---------------------       ----------------       -------------------
+    | HtmlContentDetail |       | RockVueBlock |       | SomeMobileBlock |
+    ---------------------       ----------------       -------------------
 ```
