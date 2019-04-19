@@ -63,6 +63,8 @@ In reality, this interface would probably look very different. Until we know exa
 
 A mobile block would also be a "web block" in that it inherits from `IRockBlockBase` as well. That doesn't mean it needs to actually generate any web content, but that does mean it exists as a placeholder in the web space so that users can still configure the blocks and such with the standard UI.
 
+Because a mobile block _could_ render web content, it could be designed in a way that actually shows a preview of what it would be displaying. For example, suppose it was a mobile block that generated a side-scrolling card list that the user could click on to go to other screens(/pages). The mobile block could render thumbnail previews of those cards allowing the admin to see if the changes they made in block settings are "probably correct" before having to load it up on the mobile device to see the final rendering.
+
 
 ## Classes
 
