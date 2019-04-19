@@ -329,6 +329,28 @@ Notice that we use a (fictitious) Async version of the `ResolveMergeFields` call
 However, since we do our work in the `PreRenderAsync()` method AND do it in an asynchronous manner, all 4 blocks can "pre-render" their content at the same time. So if we have 4 CPU cores, we can process these methods at the same time, which reduces are page load time down to 10ms total. These gains are not guaranteed but it is a general process flow to follow. Do work that could take time inside the `PreRenderAsync()` method, and do it using asynchronous calls when it makes sense to.
 
 
+# Compatibility with WebForms
+
+In order to allow users to start building these new blocks now, a new UserControl subclass of RockBlock would be created that would act as a placeholder in the page structure. It might look something like the following.
+
+```
+public class LegacyRockBlockShim : RockBlock
+{
+    public IRockBlockBase NewBlock { get; set; }
+
+    protected override void OnPreRender( EventArgs e )
+    {
+        NewBlock.PreRenderAsync().Wait();
+    }
+
+    protected override void RenderChildren( HtmlTextWriter writer )
+    {
+        NewBlock.Render( writer );
+    }
+}
+```
+
+
 # Inheritance Tree
 
 ```
