@@ -311,3 +311,26 @@ So finally, the real work is done in the `PreRenderAsync()` method. This loads t
 Notice that we use a (fictitious) Async version of the `ResolveMergeFields` call. Since the `PreRenderAsync()` method is asynchronous, this allows multiple blocks to "pre-render" at the same time. So let's say that our lava merge takes 10ms each time. Let's also assume we have 4 HTML Content Detail blocks on the page, not uncommon. If each one takes 10ms to resolve the merge fields and we put that logic in the `Render()` method, that means it's going to take 40ms total to render the page - and we are not making use of the additional CPU cores.
 
 However, since we do our work in the `PreRenderAsync()` method AND do it in an asynchronous manner, all 4 blocks can "pre-render" their content at the same time. So if we have 4 CPU cores, we can process these methods at the same time, which reduces are page load time down to 10ms total. These gains are not guaranteed but it is a general process flow to follow. Do work that could take time inside the `PreRenderAsync()` method, and do it using asynchronous calls when it makes sense to.
+
+
+# Inheritance Tree
+
+```
+    /----------------\           /-------------------\
+    | IRockBlockBase |           | IAsyncActionBlock |
+    \----------------/           \-------------------/
+             |                            |
+             \-----------\    /-----------|
+                         |    |
+                   -----------------
+                   | RockBlockBase |
+                   -----------------
+                        |    |    |
+                        |    |    \-------------------------\
+                        |    |                              |
+          /-------------/    \-------\                      |
+          |                          |                      |
+    ---------------------       ----------------       ---------------
+    | HtmlContentDetail |       | RockVueBlock |       | MobileBlock |
+    ---------------------       ----------------       ---------------
+```
