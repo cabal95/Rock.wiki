@@ -208,7 +208,7 @@ This method requires that all dependencies and components by loaded in synchrono
 
 ### Deficiencies
 
-* Modularization is not more difficult.
+* Modularization is more difficult.
 * Initial page load is slower since all scripts must fully load an execute before anything can be displayed.
 * C# code must be used to ensure all dependencies are registered before the script itself is registered.
 * All dependencies are locked in at a single version. Two blocks on the same page cannot use two different versions of the same library.
